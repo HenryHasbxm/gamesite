@@ -21,12 +21,6 @@
         node.textContent = (node.textContent || '').replace(/https?:\/\/[^\s"'<>]+(?:proll\.dev)[^\s"'<>]*|(?:[a-z0-9.-]*\.)*proll\.dev/gi, githubProfileUrl);
       }
     });
-
-    root.querySelectorAll('.social-icons a').forEach((anchor) => {
-      if (anchor.querySelector('.fa-github')) {
-        anchor.href = githubProfileUrl;
-      }
-    });
   }
 
   function removeDiscordElements(root = document) {
@@ -47,15 +41,38 @@
       }
     });
 
-    document.querySelectorAll('.social-icons').forEach((container) => {
+    root.querySelectorAll('.social-icons').forEach((container) => {
       if (!container.querySelector('a, button')) container.remove();
+    });
+  }
+
+  function removeSidebarAndCopyright(root = document) {
+    root.querySelectorAll('.sidebar, .sidebar-mobile-toggle, .sidebar-overlay').forEach((element) => element.remove());
+
+    root.querySelectorAll('footer p').forEach((paragraph) => {
+      if (/copyright|all rights reserved|proll services/i.test(paragraph.textContent || '')) {
+        paragraph.remove();
+      }
+    });
+
+    root.querySelectorAll('.main-container').forEach((container) => {
+      container.style.marginLeft = '0';
+      container.style.width = '100%';
+    });
+  }
+
+  function updateGithubLink(root = document) {
+    root.querySelectorAll('.social-icons a').forEach((anchor) => {
+      if (anchor.querySelector('.fa-github')) anchor.href = githubProfileUrl;
     });
   }
 
   function cleanPage(root = document) {
     replaceProllDomain(root);
     removeDiscordElements(root);
-    replaceProllDomain(document);
+    removeSidebarAndCopyright(root);
+    updateGithubLink(root);
+    if (root !== document) updateGithubLink(document);
   }
 
   function startCleanup() {
