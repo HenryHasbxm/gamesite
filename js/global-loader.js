@@ -1,13 +1,30 @@
 (() => {
+  const githubProfileUrl = 'https://github.com/HenryHasbxm';
   const discordPattern = /discord/i;
   const removableContainerSelector = 'a, button, .nav-item, .partner-card, .app-card';
-  const githubProfileUrl = 'https://github.com/HenryHasbxm';
 
-  function updateHomepageGithubLink(root = document) {
+  function replaceProllDomain(root = document) {
+    root.querySelectorAll('[href], [src], [data], [action]').forEach((element) => {
+      ['href', 'src', 'data', 'action'].forEach((attribute) => {
+        const value = element.getAttribute(attribute);
+        if (value && /(?:https?:\/\/)?(?:[a-z0-9.-]*\.)*proll\.dev/i.test(value)) {
+          element.setAttribute(attribute, githubProfileUrl);
+        }
+      });
+    });
+
+    const walker = root.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode);
+    textNodes.forEach((node) => {
+      if (/proll\.dev/i.test(node.textContent || '')) {
+        node.textContent = (node.textContent || '').replace(/https?:\/\/[^\s"'<>]+(?:proll\.dev)[^\s"'<>]*|(?:[a-z0-9.-]*\.)*proll\.dev/gi, githubProfileUrl);
+      }
+    });
+
     root.querySelectorAll('.social-icons a').forEach((anchor) => {
       if (anchor.querySelector('.fa-github')) {
         anchor.href = githubProfileUrl;
-        anchor.setAttribute('aria-label', 'HenryHasbxm on GitHub');
       }
     });
   }
@@ -36,9 +53,9 @@
   }
 
   function cleanPage(root = document) {
+    replaceProllDomain(root);
     removeDiscordElements(root);
-    updateHomepageGithubLink(root);
-    if (root !== document) updateHomepageGithubLink(document);
+    replaceProllDomain(document);
   }
 
   function startCleanup() {
