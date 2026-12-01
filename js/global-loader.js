@@ -1,57 +1,69 @@
 (() => {
   const githubProfileUrl = 'https://github.com/HenryHasbxm';
   const discordPattern = /discord/i;
-  const prollDomainPattern = /(?:https?:\/\/)?(?:[a-z0-9-]+\.)*proll\.dev(?:\/[^\s"'<>]*)?/i;
+  const removableContainerSelector = 'a, button, .nav-item, .partner-card, .app-card';
 
-  function updateHomepageLinks(root = document) {
-    root.querySelectorAll('a').forEach((anchor) => {
-      const href = anchor.getAttribute('href') || '';
-      const hasGithubIcon = Boolean(anchor.querySelector('.fa-github'));
-      if (hasGithubIcon || prollDomainPattern.test(href)) {
+  function replaceProllDomain(root = document) {
+    root.querySelectorAll('[href], [src], [data], [action]').forEach((element) => {
+      ['href', 'src', 'data', 'action'].forEach((attribute) => {
+        const value = element.getAttribute(attribute);
+        if (value && /(?:https?:\/\/)?(?:[a-z0-9.-]*\.)*proll\.dev/i.test(value)) {
+          element.setAttribute(attribute, githubProfileUrl);
+        }
+      });
+    });
+
+    const walker = root.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode);
+    textNodes.forEach((node) => {
+      if (/proll\.dev/i.test(node.textContent || '')) {
+        node.textContent = (node.textContent || '').replace(/https?:\/\/[^\s"'<>]+(?:proll\.dev)[^\s"'<>]*|(?:[a-z0-9.-]*\.)*proll\.dev/gi, githubProfileUrl);
+      }
+    });
+
+    root.querySelectorAll('.social-icons a').forEach((anchor) => {
+      if (anchor.querySelector('.fa-github')) {
         anchor.href = githubProfileUrl;
       }
     });
   }
 
-  function removeDiscordLinks(root = document) {
-    root.querySelectorAll('a, button').forEach((element) => {
-      const href = element.getAttribute('href') || '';
-      const hasDiscordIcon = Boolean(element.querySelector('.fa-discord'));
-      const hasDiscordLabel = discordPattern.test(
-        `${element.getAttribute('title') || ''} ${element.getAttribute('aria-label') || ''} ${element.textContent || ''}`
+  function removeDiscordElements(root = document) {
+    root.querySelectorAll('[href], [src], [title], [aria-label], [alt], [class]').forEach((element) => {
+      const attributes = ['href', 'src', 'title', 'aria-label', 'alt', 'class'];
+      const mentionsDiscord = attributes.some((attribute) =>
+        discordPattern.test(element.getAttribute(attribute) || '')
       );
-      if (discordPattern.test(href) || hasDiscordIcon || hasDiscordLabel) {
+      if (!mentionsDiscord) return;
+
+      const container = element.closest(removableContainerSelector);
+      (container || element).remove();
+    });
+
+    root.querySelectorAll('p, li, span, div').forEach((element) => {
+      if (element.children.length === 0 && discordPattern.test(element.textContent || '')) {
         element.remove();
       }
     });
-  }
 
-  function removeHomepageSidebarAndCopyright() {
-    document.querySelectorAll('.sidebar, .sidebar-mobile-toggle, .sidebar-overlay').forEach((element) => element.remove());
-    document.querySelectorAll('footer p').forEach((paragraph) => {
-      if (/copyright|all rights reserved|proll services/i.test(paragraph.textContent || '')) {
-        paragraph.remove();
-      }
-    });
-    document.querySelectorAll('.main-container').forEach((container) => {
-      container.style.marginLeft = '0';
-      container.style.width = '100%';
+    document.querySelectorAll('.social-icons').forEach((container) => {
+      if (!container.querySelector('a, button')) container.remove();
     });
   }
 
-  function cleanup(root = document) {
-    updateHomepageLinks(root);
-    removeDiscordLinks(root);
-    removeHomepageSidebarAndCopyright();
-    updateHomepageLinks(document);
+  function cleanPage(root = document) {
+    replaceProllDomain(root);
+    removeDiscordElements(root);
+    replaceProllDomain(document);
   }
 
   function startCleanup() {
-    cleanup();
+    cleanPage();
     const observer = new MutationObserver((mutations) => {
       for (const mutation of mutations) {
         mutation.addedNodes.forEach((node) => {
-          if (node.nodeType === Node.ELEMENT_NODE) cleanup(node);
+          if (node.nodeType === Node.ELEMENT_NODE) cleanPage(node);
         });
       }
     });
